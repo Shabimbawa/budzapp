@@ -1,98 +1,167 @@
-import { Image } from 'expo-image';
-import { Platform, StyleSheet } from 'react-native';
-
+import {View, ScrollView, Image, Pressable, StyleSheet, Text, Dimensions, Button } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
 import { HelloWave } from '@/components/hello-wave';
 import ParallaxScrollView from '@/components/parallax-scroll-view';
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
 import { Link } from 'expo-router';
+import { IconSymbol } from '@/components/ui/icon-symbol';
+import { useRouter } from 'expo-router';
+import { useState } from 'react';
+import AsyncStorage from "@react-native-async-storage/async-storage";
+
 
 export default function HomeScreen() {
-  return (
-    <ParallaxScrollView
-      headerBackgroundColor={{ light: '#A1CEDC', dark: '#1D3D47' }}
-      headerImage={
-        <Image
-          source={require('@/assets/images/partial-react-logo.png')}
-          style={styles.reactLogo}
-        />
-      }>
-      <ThemedView style={styles.titleContainer}>
-        <ThemedText type="title">Welcome!</ThemedText>
-        <HelloWave />
-      </ThemedView>
-      <ThemedView style={styles.stepContainer}>
-        <ThemedText type="subtitle">Step 1: Try it</ThemedText>
-        <ThemedText>
-          Edit <ThemedText type="defaultSemiBold">app/(tabs)/index.tsx</ThemedText> to see changes.
-          Press{' '}
-          <ThemedText type="defaultSemiBold">
-            {Platform.select({
-              ios: 'cmd + d',
-              android: 'cmd + m',
-              web: 'F12',
-            })}
-          </ThemedText>{' '}
-          to open developer tools.
-        </ThemedText>
-      </ThemedView>
-      <ThemedView style={styles.stepContainer}>
-        <Link href="/modal">
-          <Link.Trigger>
-            <ThemedText type="subtitle">Step 2: Explore</ThemedText>
-          </Link.Trigger>
-          <Link.Preview />
-          <Link.Menu>
-            <Link.MenuAction title="Action" icon="cube" onPress={() => alert('Action pressed')} />
-            <Link.MenuAction
-              title="Share"
-              icon="square.and.arrow.up"
-              onPress={() => alert('Share pressed')}
-            />
-            <Link.Menu title="More" icon="ellipsis">
-              <Link.MenuAction
-                title="Delete"
-                icon="trash"
-                destructive
-                onPress={() => alert('Delete pressed')}
-              />
-            </Link.Menu>
-          </Link.Menu>
-        </Link>
+  const router = useRouter();
+  const [selectedButton, setSelectedButton] = useState<'All' | 'Music' | 'Podcasts'>('All');
+  const imageURL = [
+    'https://images.unsplash.com/photo-1506744038136-46273834b3fb?auto=format&fit=crop&w=1080&q=80',
+    'https://images.unsplash.com/photo-1511671782779-c97d3d27a1d4?auto=format&fit=crop&w=1080&q=80',
+    'https://images.unsplash.com/photo-1465101046530-73398c7f28ca?auto=format&fit=crop&w=1080&q=80',
+    'https://images.unsplash.com/photo-1454023492550-5696f8ff10e1?auto=format&fit=crop&w=1080&q=80',
+    'https://images.unsplash.com/photo-1461988320302-91bde64fc8e4?auto=format&fit=crop&w=1080&q=80',
+    'https://images.unsplash.com/photo-1432888498266-38ffec3eaf0a?auto=format&fit=crop&w=1080&q=80',
+    'https://images.unsplash.com/photo-1465101162946-4377e57745c3?auto=format&fit=crop&w=1080&q=80',
+    'https://images.unsplash.com/photo-1465101046530-73398c7f28ca?auto=format&fit=crop&w=1080&q=80',
+    'https://images.unsplash.com/photo-1470770841072-f978cf4d019e?auto=format&fit=crop&w=1080&q=80',
+    'https://images.unsplash.com/photo-1502086223501-7ea6ecd79368?auto=format&fit=crop&w=1080&q=80',
+    'https://images.unsplash.com/photo-1519125323398-675f0ddb6308?auto=format&fit=crop&w=1080&q=80',
+    'https://images.unsplash.com/photo-1470770841072-f978cf4d019e?auto=format&fit=crop&w=1080&q=80',
+    'https://images.unsplash.com/photo-1432888498266-38ffec3eaf0a?auto=format&fit=crop&w=1080&q=80',
+    'https://images.unsplash.com/photo-1482062364825-616fd23b8fc1?auto=format&fit=crop&w=1080&q=80',
+    'https://images.unsplash.com/photo-1519125323398-675f0ddb6308?auto=format&fit=crop&w=1080&q=80'
+  ];
 
-        <ThemedText>
-          {`Tap the Explore tab to learn more about what's included in this starter app.`}
-        </ThemedText>
-      </ThemedView>
-      <ThemedView style={styles.stepContainer}>
-        <ThemedText type="subtitle">Step 3: Get a fresh start</ThemedText>
-        <ThemedText>
-          {`When you're ready, run `}
-          <ThemedText type="defaultSemiBold">npm run reset-project</ThemedText> to get a fresh{' '}
-          <ThemedText type="defaultSemiBold">app</ThemedText> directory. This will move the current{' '}
-          <ThemedText type="defaultSemiBold">app</ThemedText> to{' '}
-          <ThemedText type="defaultSemiBold">app-example</ThemedText>.
-        </ThemedText>
-      </ThemedView>
-    </ParallaxScrollView>
+    const titleList = Array.from({ length: imageURL.length }, (_, i) => `Playlist ${i + 1}`);
+    const authorList = Array.from({ length: imageURL.length }, (_, i) => `Author ${String.fromCharCode(65 + (i % 26))}`);
+
+
+  // Calculate square width
+  const screenWidth = Dimensions.get('window').width;
+  const spacing = 16;
+  const numColumns = 3;
+  const squareSize = (screenWidth - spacing * (numColumns + 1)) / numColumns;
+
+  const updateSelect = (button: 'All' | 'Music' | 'Podcasts') => {
+    setSelectedButton(button);
+  };
+  const handleLogout = async () => {
+    await AsyncStorage.removeItem("user"); 
+    router.replace("/login");              
+  };
+  return (
+    <SafeAreaView style={{ flex: 1, backgroundColor: '#121212'}} edges={['top']} >
+      
+        <View style={styles.header}>
+          <Pressable style={styles.profileIcon} onPress={handleLogout}>
+          <Image
+              source={require('@/assets/images/MisterMatres.png')}
+              style={styles.profileImage}
+          />
+          </Pressable>
+          <View style={styles.buttonGroup}>
+            {['All', 'Music', 'Podcasts'].map((btn) => {
+              const isSelected = selectedButton === btn;
+              return (
+                <Pressable key={btn} onPress={() => updateSelect(btn as 'All' | 'Music' | 'Podcasts')}style={[styles.toggleButton,
+                  { backgroundColor: isSelected ? '#1DB954' : '#483c3c' }]}
+                >
+                  <Text style={{ color: isSelected ? 'black' : 'white', fontWeight: 'bold' }}>
+                    {btn}
+                  </Text>
+                </Pressable>
+              );
+            })}
+          </View>
+        </View>
+
+      
+      <ScrollView contentContainerStyle={styles.container}>
+        <View style={styles.grid}>
+          {imageURL.map((url, index) => (
+            <View key={index} style={[styles.playlist, { width: squareSize }]}>
+              <Pressable> 
+                <Image source={{ uri: url }} style={[styles.image, { width: squareSize, height: squareSize }]} />
+                <Text style={styles.title} numberOfLines={1}>
+                    {titleList[index]}
+                </Text>
+                <Text style={styles.author} numberOfLines={1}>
+                    {authorList[index]}
+                </Text>
+              </Pressable> 
+            </View>
+          ))}
+        </View>
+      </ScrollView>
+    </SafeAreaView>
+
   );
 }
 
 const styles = StyleSheet.create({
-  titleContainer: {
+  header: {
+    height: 60,
     flexDirection: 'row',
+    justifyContent: 'space-between',
     alignItems: 'center',
-    gap: 8,
+    paddingHorizontal: 16,
+    backgroundColor: '#121212',
+
+    shadowColor: '#000', //iOS shadow
+    shadowOffset: { width: 0, height: 2 }, 
+    shadowOpacity: 0.9,
+    shadowRadius: 4,
+    elevation: 5, //Android shadow
   },
-  stepContainer: {
-    gap: 8,
-    marginBottom: 8,
+  profileIcon: {
+    width: 50,
+    height: 50,
+    borderRadius: 25,
+    overflow: 'hidden',
   },
-  reactLogo: {
-    height: 178,
-    width: 290,
-    bottom: 0,
-    left: 0,
-    position: 'absolute',
+  profileImage: {
+    width: '100%',
+    height: '100%',
   },
+  scrollContent: {
+    paddingTop: 60, // same as header height
+    paddingHorizontal: 16,
+    paddingBottom: 32,
+  },
+  buttonGroup: { flexDirection: 'row', gap: 8 }, 
+  toggleButton: {
+    paddingVertical: 6,
+    paddingHorizontal: 16,
+    borderRadius: 20,
+  },
+
+
+  // scrollableContent
+  container: {
+    padding: 16,
+  },
+  grid: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    justifyContent: 'space-between',
+  },
+  playlist: {
+    marginBottom: 24,
+  },
+  image: {
+    borderRadius: 8,
+    backgroundColor: '#555', // placeholder background
+  },
+  title: {
+    marginTop: 4,
+    fontWeight: 'bold',
+    color: 'white',
+    fontSize: 14,
+  },
+  author: {
+    color: 'gray',
+    fontSize: 12,
+  },
+
+
 });
